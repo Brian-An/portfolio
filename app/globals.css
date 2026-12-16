@@ -16,7 +16,7 @@
 
 /* The greens come from the contribution chart and double as the link highlight. */
 :root {
-  --background: #f5f3ed; --foreground: #252521; --muted: #6b6a61; --line: #deddd4; --surface: #ecebe3; --chip: #e8e6dc;
+  --background: #f5f3ed; --foreground: #252521; --muted: #6b6a61; --line: #deddd4; --surface: #ecebe3; --chip: #e8e6dc; --chip-hover: #dfe0cf;
   --green-1: #cdcfb5; --green-2: #a3aa80; --green-3: #78845c; --green-4: #4d5c3c;
   --column: 680px;
 }
@@ -37,19 +37,23 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .skip-link { position: fixed; top: -80px; left: 24px; z-index: 100; padding: 12px 20px; background: var(--foreground); color: var(--background); }
 .skip-link:focus { top: 16px; }
 
-/* Text links: a square green box on hover, kept on the current page. */
-.inline-link { position: relative; border-radius: 2px; padding: 1px 4px; margin: -1px -4px; transition: background-color .15s, box-shadow .15s; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+/* Links in the content sit in a chip that darkens a step toward green on hover; header and footer links are grey text that darkens.
+   Green marks the current page and keyboard focus. Hover changes stay small and ease out slowly,
+   so a pointer wobbling on a link's edge only nudges the colour instead of flashing it. */
+.inline-link { position: relative; border-radius: 2px; padding: 1px 4px; margin: -1px -4px; transition: background-color 250ms cubic-bezier(.22, 1, .36, 1), color 250ms cubic-bezier(.22, 1, .36, 1), box-shadow .15s; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .inline-link.chip { margin: 0; background: var(--chip); }
-.inline-link[aria-current="page"] { background: var(--green-1); }
+.inline-link[aria-current="page"] { background: var(--green-1); color: var(--foreground); }
 .inline-link:focus-visible { outline: none; background: var(--green-1); box-shadow: inset 0 0 0 1px var(--green-3); }
 @media (hover: hover) and (pointer: fine) {
-  .inline-link:hover { background: var(--green-1); }
+  .inline-link.chip:not(:focus-visible):hover { background: var(--chip-hover); }
+  .site-nav .inline-link:not([aria-current="page"]):hover { color: var(--foreground); }
 }
 
 .site-header { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 72px 0 0; font-size: 14px; }
 .site-name { margin: 0; font-size: 15px; font-weight: 500; letter-spacing: -.1px; }
 a.site-name { margin: -1px -4px; }
 .site-nav { display: flex; gap: 20px; margin: 0; padding: 0; list-style: none; }
+.site-nav .inline-link:not([aria-current="page"], :focus-visible) { color: var(--muted); }
 /* Short header and footer links get an invisible 44px-tall hit area without changing their spacing. */
 .site-nav .inline-link::after, .social-links .inline-link::after, a.site-name::after { content: ""; position: absolute; inset: -12px -10px; }
 
