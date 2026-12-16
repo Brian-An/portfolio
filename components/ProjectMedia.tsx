@@ -45,15 +45,18 @@ export default function ProjectMedia({ media, title, priority }: { media: Media[
     return () => clearTimeout(timer);
   }, [count, index, media, paused, reducedMotion, visible]);
 
+  // A clip rewinds when its slide comes back, not when it leaves, so the outgoing slide holds its last frame under the fade.
+  const shownIndex = useRef(index);
   useEffect(() => {
+    const changed = shownIndex.current !== index;
+    shownIndex.current = index;
     videoRefs.current.forEach((video, slide) => {
       if (!video) return;
       if (slide === index && visible && !reducedMotion) {
-        if (video.ended) video.currentTime = 0;
+        if (changed || video.ended) video.currentTime = 0;
         void video.play().catch(() => {});
       } else {
         video.pause();
-        if (slide !== index) video.currentTime = 0;
       }
     });
   }, [index, reducedMotion, visible]);

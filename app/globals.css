@@ -83,8 +83,10 @@ a.site-name { margin: -1px -4px; }
 .project-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 44px 28px; margin: 0; padding: 0; list-style: none; }
 .project-card { min-width: 0; }
 .project-media { position: relative; aspect-ratio: 16 / 10; touch-action: pan-y pinch-zoom; overflow: hidden; border-radius: 10px; background: var(--surface); box-shadow: inset 0 0 0 1px #2525210d; }
-.project-slide { position: absolute; inset: 0; opacity: 0; transition: opacity .5s ease; }
-.project-slide[data-active="true"] { opacity: 1; }
+/* The incoming slide fades in over the outgoing one, which stays opaque until the fade ends.
+   Fading both at once lets the light frame show through halfway and reads as a flash. */
+.project-slide { position: absolute; inset: 0; z-index: 0; opacity: 0; background: var(--surface); transition: opacity 0s .5s; }
+.project-slide[data-active="true"] { z-index: 1; opacity: 1; transition: opacity .5s ease; }
 .project-slide img, .project-slide video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; }
 .project-slide[data-fit="contain"] img, .project-slide[data-fit="contain"] video { object-fit: contain; object-position: center; padding: 10px; }
 .project-dots { position: absolute; left: 50%; bottom: 10px; z-index: 1; display: flex; gap: 0; padding: 0 4px; transform: translateX(-50%); border-radius: 20px; background: #f5f3edb8; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
