@@ -7,9 +7,10 @@ const contributions = Array.from({ length: 370 }, (_, index) => ({
   level: index === 0 ? 1 : index === 1 ? 4 : 0,
 }));
 
-test('projects show a themed contribution calendar with accurate dates and totals', async ({ page }) => {
+test('home shows a themed contribution calendar with accurate dates and totals', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.route(api, route => route.fulfill({ json: { total: { lastYear: 15 }, contributions } }));
-  await page.goto('/projects');
+  await page.goto('/');
   const section = page.getByRole('region', { name: 'Contributions' });
   await expect(section.getByText('15 contributions in the last year', { exact: true })).toBeVisible();
   await expect(section.getByRole('img', { name: /GitHub contributions/ })).toBeVisible();
@@ -18,11 +19,11 @@ test('projects show a themed contribution calendar with accurate dates and total
   await expect(chart.locator('rect[data-level="1"]').first().locator('title')).toHaveText('3 contributions on October 12, 2025');
   await expect(chart.locator('rect[data-level="4"]').first().locator('title')).toHaveText('12 contributions on October 13, 2025');
   await expect(chart.locator('rect[data-level="0"]').first().locator('title')).toHaveText('No contributions on October 14, 2025');
-  const projects = (await page.locator('.project-list').boundingBox())!;
-  expect((await section.boundingBox())!.y).toBeGreaterThan(projects.y + projects.height);
+  const work = (await page.locator('.work-list').boundingBox())!;
+  expect((await section.boundingBox())!.y).toBeGreaterThan(work.y + work.height);
   await expect(section.getByRole('link', { name: 'Contributions', exact: true })).toHaveAttribute('href', 'https://github.com/Brian-An');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
-  await page.goto('/');
+  await page.goto('/projects');
   await expect(page.getByRole('region', { name: 'Contributions' })).toHaveCount(0);
 });
 
@@ -31,26 +32,26 @@ for (const failure of ['unavailable', 'malformed', 'empty'] as const) {
     await page.route(api, route => route.fulfill(failure === 'unavailable'
       ? { status: 503, json: { error: 'Unavailable' } }
       : { json: { contributions: failure === 'empty' ? [] : [{ date: 'bad', count: -1, level: 99 }] } }));
-    await page.goto('/projects');
+    await page.goto('/');
     const section = page.getByRole('region', { name: 'Contributions' });
     await expect(section.getByText('Activity is temporarily unavailable.')).toBeVisible();
     await expect(section.getByRole('link', { name: 'Contributions', exact: true })).toBeVisible();
-    await expect(page.locator('.project-list a')).toHaveCount(9);
+    await expect(page.locator('.work-list li')).toHaveCount(4);
   });
 }
 
-test('projects and footer remain usable while contributions load', async ({ page }) => {
+test('work and footer remain usable while contributions load', async ({ page }) => {
   await page.route(api, () => {});
-  await page.goto('/projects');
+  await page.goto('/');
   await expect(page.getByRole('status')).toHaveText('Loading GitHub activity…');
-  await expect(page.locator('.project-list a')).toHaveCount(9);
+  await expect(page.locator('.work-list li')).toHaveCount(4);
   await expect(page.getByRole('contentinfo').getByRole('link', { name: 'Email', exact: true })).toBeVisible();
 });
 
 test('all routes share one footer below their content', async ({ page }) => {
   await page.route(api, route => route.fulfill({ json: { total: { lastYear: 15 }, contributions } }));
   let footerX: number | undefined;
-  for (const path of ['/', '/projects', '/photography', '/missing-page']) {
+  for (const path of ['/', '/projects', '/lab', '/writing', '/missing-page']) {
     await page.goto(path);
     const footer = page.getByRole('contentinfo');
     await expect(footer).toHaveCount(1);
@@ -68,10 +69,10 @@ test('all routes share one footer below their content', async ({ page }) => {
 });
 
 
-test('projects fit a short viewport with the yearly total beside the title', async ({ page, isMobile }) => {
+test('the yearly total sits beside the contributions title', async ({ page, isMobile }) => {
   await page.setViewportSize(isMobile ? { width: 390, height: 844 } : { width: 1280, height: 720 });
   await page.route(api, route => route.fulfill({ json: { total: { lastYear: 15 }, contributions } }));
-  await page.goto('/projects');
+  await page.goto('/');
   const title = page.getByRole('heading', { name: 'Contributions', exact: true });
   const total = page.getByText('15 contributions in the last year', { exact: true });
   await expect(total).toBeVisible();
@@ -80,12 +81,11 @@ test('projects fit a short viewport with the yearly total beside the title', asy
   const totalBox = (await total.boundingBox())!;
   expect(totalBox.x).toBeGreaterThan(titleBox.x + titleBox.width);
   expect(Math.abs(totalBox.y - titleBox.y)).toBeLessThan(5);
-  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(page.viewportSize()!.height);
 });
 
 test('the full contribution year fits while the page is resized', async ({ page }) => {
   await page.route(api, route => route.fulfill({ json: { total: { lastYear: 15 }, contributions } }));
-  await page.goto('/projects');
+  await page.goto('/');
   const chart = page.getByRole('img', { name: /GitHub contributions:/ });
   await expect(chart).toBeVisible();
   for (const width of [1280, 820, 600, 456, 390, 320, 960]) {
@@ -94,7 +94,15 @@ test('the full contribution year fits while the page is resized', async ({ page 
       const container = element.parentElement!;
       return element.getBoundingClientRect().width <= container.clientWidth + 1 && container.scrollWidth <= container.clientWidth;
     })).toBe(true);
-    await expect(chart.locator('rect[data-level]')).toHaveCount(370);
+    // Narrow screens show the latest weeks with readable squares; wider ones show the whole year.
+    if (width >= 600) await expect(chart.locator('rect[data-level]')).toHaveCount(370);
+    else {
+      await expect.poll(() => chart.locator('rect[data-level]').count()).toBeLessThan(370);
+      await expect(page.locator('.contributions-range')).toHaveText(/^Last \d+ months$/);
+      await expect.poll(() => chart.locator('rect[data-level]').first().evaluate(rect => rect.getBoundingClientRect().width)).toBeGreaterThanOrEqual(9);
+      await expect(chart.locator('rect[data-level]').last().locator('title')).toContainText('October 16, 2026');
+    }
+    await expect(page.getByText('15 contributions in the last year', { exact: true })).toBeVisible();
     await expect.poll(() => chart.locator('text').filter({ hasText: /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$/ }).evaluateAll(labels => labels.every((label, index) => index === 0 || labels[index - 1].getBoundingClientRect().right + 2 <= label.getBoundingClientRect().left))).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }

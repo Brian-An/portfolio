@@ -2,17 +2,17 @@ import { expect, test } from '@playwright/test';
 
 test('routes support direct links, refresh, and browser history', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: 'Explore the photo gallery' }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Photos', exact: true }).click();
   await expect(page).toHaveURL('/photography');
   await page.reload();
   await expect(page.getByRole('button', { name: /^Open photo:/ }).first()).toBeVisible();
-  await page.getByRole('link', { name: 'Back', exact: true }).click();
+  await page.getByRole('link', { name: 'Brian An', exact: true }).click();
   await expect(page).toHaveURL('/');
   await page.goBack();
   await expect(page).toHaveURL('/photography');
   await page.goForward();
   await expect(page).toHaveURL('/');
-  for (const [path, title] of [['/', 'Brian An'], ['/projects', 'Projects | Brian An'], ['/photography', 'Photography | Brian An']]) {
+  for (const [path, title] of [['/', 'Brian An'], ['/projects', 'Projects | Brian An'], ['/photography', 'Photography | Brian An'], ['/lab', 'Lab | Brian An'], ['/writing', 'Writing | Brian An']]) {
     const response = await page.goto(path);
     expect(response?.status()).toBe(200);
     await expect(page).toHaveTitle(title);
@@ -57,7 +57,7 @@ test('photography replaces the gallery route in navigation and sitemap', async (
   expect(response.status()).toBe(404);
   await page.goto('/photography');
   await expect(page).toHaveURL('/photography');
-  await expect(page.getByRole('heading', { name: 'Photography', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Photography', exact: true })).toHaveCount(1);
   const sitemap = await (await request.get('/sitemap.xml')).text();
   expect(sitemap).toContain('https://www.brianan.ca/photography');
   expect(sitemap).not.toContain('https://www.brianan.ca/gallery');
