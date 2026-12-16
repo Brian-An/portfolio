@@ -1,0 +1,22 @@
+constants/projects.ts
+  s_8521030dd82344::t_2034d976c9aa25 50-65
+  s_8521030dd82344::t_95e658ba290189 49
+tests/redesign.spec.ts
+  s_8521030dd82344::t_2034d976c9aa25 56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ccbd50e985c072818c2a96f6b75c8f9032d3497f",
+  "prompts": {},
+  "sessions": {
+    "s_8521030dd82344": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3990a596-69a9-4ebc-8008-801987f81f38",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "brian-an <brian.an0906@hotmail.com>"
+    }
+  }
+}
