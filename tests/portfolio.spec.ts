@@ -62,3 +62,24 @@ test('photography replaces the gallery route in navigation and sitemap', async (
   expect(sitemap).toContain('https://www.brianan.ca/photography');
   expect(sitemap).not.toContain('https://www.brianan.ca/gallery');
 });
+
+test('llms.txt summarizes the site for answer engines from the same data as the pages', async ({ request }) => {
+  const response = await request.get('/llms.txt');
+  expect(response.status()).toBe(200);
+  expect(response.headers()['content-type']).toContain('text/plain');
+  const body = await response.text();
+  expect(body).toMatch(/^# Brian An\n\n> /);
+  expect(body).toContain('[Legal Desk](https://github.com/Brian-An/Legal-Desk)');
+  expect(body).toContain('at [TriFetch](https://trifetch.ai/)');
+  expect(body).toContain('- Email: brian.an1@uwaterloo.ca');
+});
+
+test('the projects page lists every project as structured data', async ({ page }) => {
+  await page.goto('/projects');
+  // Text filters skip <script> contents, so the structured data is read directly.
+  const scripts = await page.locator('script[type="application/ld+json"]').evaluateAll((nodes) => nodes.map((node) => node.textContent ?? ''));
+  const data = JSON.parse(scripts.find((text) => text.includes('"ItemList"')) ?? '{}');
+  expect(data['@type']).toBe('ItemList');
+  expect(data.itemListElement.length).toBeGreaterThan(5);
+  expect(data.itemListElement[0].item.name).toBe('Legal Desk');
+});

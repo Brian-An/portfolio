@@ -26,17 +26,28 @@ test('home stacks the intro, work, and contributions under a shared header', asy
   await expect(page.locator('body')).toHaveCSS('font-family', /Geist/);
 });
 
-test('text links highlight green on hover and stay highlighted on the current page', async ({ page, isMobile }) => {
+test('links darken on hover, and the current page stays highlighted green', async ({ page, isMobile }) => {
   test.skip(isMobile, 'Hover needs a fine pointer.');
   await page.goto('/projects');
   const green = 'rgb(205, 207, 181)';
   await expect(nav(page).getByRole('link', { name: 'Projects', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(nav(page).getByRole('link', { name: 'Projects', exact: true })).toHaveCSS('background-color', green);
+  // Header links are grey text that darkens on hover, with no box.
   const lab = nav(page).getByRole('link', { name: 'Lab', exact: true });
-  await expect(lab).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(lab).toHaveCSS('color', 'rgb(107, 106, 97)');
   await lab.hover();
-  await expect(lab).toHaveCSS('background-color', green);
-  await expect(lab).toHaveCSS('border-top-left-radius', '2px');
+  await expect(lab).toHaveCSS('color', 'rgb(37, 37, 33)');
+  await expect(lab).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  const projects = nav(page).getByRole('link', { name: 'Projects', exact: true });
+  await projects.hover();
+  await expect(projects).toHaveCSS('background-color', green);
+  await expect(projects).toHaveCSS('color', 'rgb(37, 37, 33)');
+  // Chip links in the content darken a small step toward green.
+  const title = page.getByRole('link', { name: 'Legal Desk', exact: true });
+  await expect(title).toHaveCSS('background-color', 'rgb(232, 230, 220)');
+  await title.hover();
+  await expect(title).toHaveCSS('background-color', 'rgb(223, 224, 207)');
+  await expect(title).toHaveCSS('border-top-left-radius', '2px');
 });
 
 test('lab and writing say they are coming soon', async ({ page }) => {
