@@ -3,13 +3,13 @@ import { Geist } from "next/font/google";
 import "./globals.css";
 import Socials from "@/components/Socials";
 import BusStop from "@/components/BusStop";
+import { socialLinks } from "@/constants/socials";
+import { siteUrl } from "@/constants/site";
 
 const geist = Geist({
   variable: "--font-geist",
   subsets: ["latin"],
 });
-
-const siteUrl = "https://www.brianan.ca";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -85,10 +85,9 @@ const profileJsonLd = {
       name: "University of Waterloo",
       url: "https://uwaterloo.ca",
     },
-    sameAs: [
-      "https://www.linkedin.com/in/brian-an06/",
-      "https://github.com/Brian-An",
-    ],
+    image: `${siteUrl}/opengraph-image.png`,
+    knowsAbout: ["Product engineering", "Applied AI", "Software engineering", "Finance"],
+    sameAs: socialLinks.map((link) => link.href).filter((href) => href.startsWith("https://")),
   },
 };
 
