@@ -4,7 +4,8 @@ export default defineConfig({
   testDir: './tests',
   fullyParallel: true,
   use: {
-    baseURL: 'http://127.0.0.1:3000',
+    // localhost matches a plain `npm run dev`; Next blocks its dev scripts on other hostnames, so a reused server on 127.0.0.1 never hydrates.
+    baseURL: 'http://localhost:3000',
     trace: 'retain-on-failure',
   },
   projects: [
@@ -12,8 +13,8 @@ export default defineConfig({
     { name: 'mobile', use: { ...devices['iPhone 13'], defaultBrowserType: 'chromium' } },
   ],
   webServer: {
-    command: 'npm run dev -- --hostname 127.0.0.1',
-    url: 'http://127.0.0.1:3000',
+    command: 'npm run dev',
+    url: 'http://localhost:3000',
     reuseExistingServer: !process.env.CI,
   },
 });
