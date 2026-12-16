@@ -1,0 +1,21 @@
+app/globals.css
+  s_7796151537ce92::t_5e13b602f8998c 86-89
+components/ProjectMedia.tsx
+  s_7796151537ce92::t_5e13b602f8998c 48-49,51-52,56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "450ef3f3b2a3a7faf796d2a00617033a99fb4c61",
+  "prompts": {},
+  "sessions": {
+    "s_7796151537ce92": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4d1199f6-943e-4d54-ab7d-ba7ebba8e834",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "brian-an <brian.an0906@hotmail.com>"
+    }
+  }
+}
