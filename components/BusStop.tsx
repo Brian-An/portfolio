@@ -156,77 +156,94 @@ export default function BusStop() {
       if (step.kind === "jump") step.x = Math.min(Math.max(step.x, RANGE[step.to][0]), RANGE[step.to][1]);
     };
 
+    const sittingSprite = () => {
+      if (elapsed > nextBlink) { blinkUntil = elapsed + 160; nextBlink = elapsed + between(2200, 5200); }
+      if (elapsed > nextTail) { tailUntil = elapsed + 500; nextTail = elapsed + between(1400, 3600); }
+      if (elapsed < blinkUntil) return CAT_BLINK;
+      return elapsed < tailUntil ? CAT_TAIL_UP : CAT_SIT;
+    };
+
+    const sleepStep = (step: Extract<Step, { kind: "sleep" }>, time: number): Sprite => {
+      if (elapsed > nextZ) {
+        particles.push({ x: cat.x + cat.facing * 5, y: cat.y - 8, born: elapsed, kind: "z", color: period === "night" ? "#d6dbeb" : "#8b8f99" });
+        nextZ = elapsed + 1700;
+      }
+      if (time > step.duration) advance();
+      return Math.floor(elapsed / 1300) % 2 ? CAT_SLEEP_B : CAT_SLEEP_A;
+    };
+
+    const rollStep = (step: Extract<Step, { kind: "roll" }>, time: number, delta: number): Sprite => {
+      if (time > step.duration) advance();
+      // Rolling over flips which way the head points.
+      else if (time % 1800 < delta) cat.facing = -cat.facing;
+      return Math.floor(elapsed / 280) % 2 ? CAT_ROLL_B : CAT_ROLL_A;
+    };
+
+    const walkStep = (step: Extract<Step, { kind: "walk" }>, delta: number): Sprite => {
+      const distance = step.to - cat.x;
+      if (Math.abs(distance) < 1) {
+        cat.x = step.to;
+        advance();
+        return sittingSprite();
+      }
+      cat.facing = Math.sign(distance);
+      cat.x += Math.sign(distance) * Math.min(Math.abs(distance), delta * .017);
+      return Math.floor(cat.x / 3) % 2 ? CAT_WALK_B : CAT_WALK_A;
+    };
+
+    const pawStep = (step: Extract<Step, { kind: "paw" }>, time: number): Sprite => {
+      const flower = flowers[step.flower];
+      cat.facing = flower.x > cat.x ? 1 : -1;
+      const beat = Math.floor(time / 320);
+      if (beat >= step.hits * 2) {
+        advance();
+        return sittingSprite();
+      }
+      const swiping = beat % 2 === 1;
+      if (swiping && elapsed - flower.hitAt > 600) {
+        flower.hitAt = elapsed;
+        if (random() < .5) particles.push({ x: flower.x, y: GROUND - flower.stem - 2, born: elapsed, kind: "petal", color: flower.color });
+      }
+      return swiping ? CAT_PAW_DOWN : CAT_PAW_UP;
+    };
+
+    const jumpStep = (step: Extract<Step, { kind: "jump" }>, time: number): Sprite => {
+      const crouch = 300, flight = 460, land = 140;
+      if (time < crouch) return CAT_CROUCH;
+      const targetY = FEET[step.to];
+      if (time < crouch + flight) {
+        const progress = (time - crouch) / flight;
+        cat.facing = step.x >= jumpFrom.x ? 1 : -1;
+        cat.x = jumpFrom.x + (step.x - jumpFrom.x) * progress;
+        const arc = 8 + Math.max(0, jumpFrom.y - targetY) * .35;
+        cat.y = jumpFrom.y + (targetY - jumpFrom.y) * progress - arc * Math.sin(Math.PI * progress);
+        return CAT_JUMP;
+      }
+      cat.x = step.x;
+      cat.y = targetY;
+      cat.surface = step.to;
+      if (time > crouch + flight + land) advance();
+      return CAT_CROUCH;
+    };
+
     // Returns the sprite for this frame after moving the cat.
     const update = (delta: number): Sprite => {
       const step = queue[0];
       const time = elapsed - stepStart;
-      if (elapsed > nextBlink) { blinkUntil = elapsed + 160; nextBlink = elapsed + between(2200, 5200); }
-      if (elapsed > nextTail) { tailUntil = elapsed + 500; nextTail = elapsed + between(1400, 3600); }
-      const sitting = elapsed < blinkUntil ? CAT_BLINK : elapsed < tailUntil ? CAT_TAIL_UP : CAT_SIT;
-
       switch (step.kind) {
         case "idle":
           if (time > step.duration) advance();
-          return sitting;
-        case "sleep":
-          if (elapsed > nextZ) {
-            particles.push({ x: cat.x + cat.facing * 5, y: cat.y - 8, born: elapsed, kind: "z", color: period === "night" ? "#d6dbeb" : "#8b8f99" });
-            nextZ = elapsed + 1700;
-          }
-          if (time > step.duration) advance();
-          return Math.floor(elapsed / 1300) % 2 ? CAT_SLEEP_B : CAT_SLEEP_A;
-        case "roll":
-          if (time > step.duration) advance();
-          // Rolling over flips which way the head points.
-          else if (time % 1800 < delta) cat.facing = -cat.facing;
-          return Math.floor(elapsed / 280) % 2 ? CAT_ROLL_B : CAT_ROLL_A;
-        case "walk": {
-          const distance = step.to - cat.x;
-          if (Math.abs(distance) < 1) { cat.x = step.to; advance(); return sitting; }
-          cat.facing = Math.sign(distance);
-          cat.x += Math.sign(distance) * Math.min(Math.abs(distance), delta * .017);
-          return Math.floor(cat.x / 3) % 2 ? CAT_WALK_B : CAT_WALK_A;
-        }
-        case "paw": {
-          const flower = flowers[step.flower];
-          cat.facing = flower.x > cat.x ? 1 : -1;
-          const beat = Math.floor(time / 320);
-          if (beat >= step.hits * 2) { advance(); return sitting; }
-          const swiping = beat % 2 === 1;
-          if (swiping && elapsed - flower.hitAt > 600) {
-            flower.hitAt = elapsed;
-            if (random() < .5) particles.push({ x: flower.x, y: GROUND - flower.stem - 2, born: elapsed, kind: "petal", color: flower.color });
-          }
-          return swiping ? CAT_PAW_DOWN : CAT_PAW_UP;
-        }
-        case "jump": {
-          const crouch = 300, flight = 460, land = 140;
-          if (time < crouch) return CAT_CROUCH;
-          const targetY = FEET[step.to];
-          if (time < crouch + flight) {
-            const progress = (time - crouch) / flight;
-            cat.facing = step.x >= jumpFrom.x ? 1 : -1;
-            cat.x = jumpFrom.x + (step.x - jumpFrom.x) * progress;
-            const arc = 8 + Math.max(0, jumpFrom.y - targetY) * .35;
-            cat.y = jumpFrom.y + (targetY - jumpFrom.y) * progress - arc * Math.sin(Math.PI * progress);
-            return CAT_JUMP;
-          }
-          cat.x = step.x;
-          cat.y = targetY;
-          cat.surface = step.to;
-          if (time > crouch + flight + land) advance();
-          return CAT_CROUCH;
-        }
+          return sittingSprite();
+        case "sleep": return sleepStep(step, time);
+        case "roll": return rollStep(step, time, delta);
+        case "walk": return walkStep(step, delta);
+        case "paw": return pawStep(step, time);
+        case "jump": return jumpStep(step, time);
       }
     };
 
-    const drawScene = (catSprite: Sprite) => {
-      const night = period === "night";
-      const evening = period === "dusk" || night;
-      context.setTransform(1, 0, 0, 1, -left, 0);
-      context.clearRect(left, 0, WIDTH - left, HEIGHT);
-
-      // The sky colour washes across the whole scene, strongest at the horizon and fading out towards the top.
+    // The sky colour washes across the whole scene, strongest at the horizon and fading out towards the top.
+    const drawSky = () => {
       const sky = context.createLinearGradient(0, 0, 0, GROUND);
       sky.addColorStop(0, `${SKY[period]}00`);
       sky.addColorStop(.35, `${SKY[period]}80`);
@@ -234,22 +251,21 @@ export default function BusStop() {
       sky.addColorStop(1, SKY[period]);
       context.fillStyle = sky;
       context.fillRect(left, 0, WIDTH - left, GROUND);
-      if (night) {
-        for (const star of stars) {
-          const bright = Math.sin(elapsed / 900 + star.twinkle) > -.4;
-          pixel(star.x, star.y, 1, 1, bright ? "#f4f1dc" : "#8d93b0");
-        }
-        sprite(MOON, 152, 17, 1, { m: "#f1ead0" });
+      if (period !== "night") return;
+      for (const star of stars) {
+        const bright = Math.sin(elapsed / 900 + star.twinkle) > -.4;
+        pixel(star.x, star.y, 1, 1, bright ? "#f4f1dc" : "#8d93b0");
       }
+      sprite(MOON, 152, 17, 1, { m: "#f1ead0" });
+    };
 
-      const metal = night ? "#4b5160" : "#5c5f58";
-      const roof = night ? "#3f4656" : "#4d5c3c";
-      // Shelter: glass back panel, posts, roof, then the bench in front of the glass.
+    // Shelter: glass back panel, posts, roof, then the bench in front of the glass.
+    const drawShelter = (metal: string, night: boolean, evening: boolean) => {
       pixel(101, 52, 45, 20, night ? "#ffffff12" : "#ffffff59");
       pixel(101, 52, 45, 1, "#ffffff40");
       pixel(100, 49, 1, 35, metal);
       pixel(146, 49, 1, 35, metal);
-      pixel(96, 46, 55, 3, roof);
+      pixel(96, 46, 55, 3, night ? "#3f4656" : "#4d5c3c");
       pixel(96, 45, 55, 1, night ? "#565e70" : "#61714d");
       pixel(106, 66, 34, 1, "#8a6a48");
       pixel(106, 71, 34, 2, "#8a6a48");
@@ -259,7 +275,18 @@ export default function BusStop() {
       pixel(108, 74, 1, 10, metal);
       pixel(137, 74, 1, 10, metal);
       pixel(121, 49, 5, 1, evening ? "#ffe7a3" : "#d9d6c4");
-      // Departure board hanging under the roof, showing the visitor's local time.
+      // Stop sign with a tiny bus.
+      pixel(160, 40, 1, 44, metal);
+      pixel(155, 31, 11, 10, "#4d5c3c");
+      pixel(157, 33, 7, 4, "#f5f3ed");
+      pixel(158, 34, 2, 1, "#4d5c3c");
+      pixel(161, 34, 2, 1, "#4d5c3c");
+      pixel(157, 37, 1, 1, "#f5f3ed");
+      pixel(163, 37, 1, 1, "#f5f3ed");
+    };
+
+    // Departure board hanging under the roof, showing the visitor's local time.
+    const drawBoard = (metal: string) => {
       const now = new Date();
       const label = boardTime(now, hour12);
       const textWidth = [...label].reduce((sum, character) => sum + LED_GLYPHS[character][0].length + 1, -1);
@@ -276,92 +303,95 @@ export default function BusStop() {
       let cursor = boardLeft + 3;
       for (const character of label) {
         const glyph = LED_GLYPHS[character];
-        if (character !== ":" || colonOn) {
-          glyph.forEach((row, rowIndex) => [...row].forEach((lit, column) => {
-            if (lit === "1") pixel(cursor + column, 52 + rowIndex, 1, 1, "#ffb547");
-          }));
-        }
+        if (character !== ":" || colonOn) sprite(glyph.map((row) => row.replace(/0/g, ".")), cursor + Math.floor(glyph[0].length / 2), 57, 1, { "1": "#ffb547" });
         cursor += glyph[0].length + 1;
       }
-      // Stop sign with a tiny bus.
-      pixel(160, 40, 1, 44, metal);
-      pixel(155, 31, 11, 10, "#4d5c3c");
-      pixel(157, 33, 7, 4, "#f5f3ed");
-      pixel(158, 34, 2, 1, "#4d5c3c");
-      pixel(161, 34, 2, 1, "#4d5c3c");
-      pixel(157, 37, 1, 1, "#f5f3ed");
-      pixel(163, 37, 1, 1, "#f5f3ed");
+    };
 
-      const grass = night ? "#35432f" : period === "dusk" ? "#76844f" : "#7f8e5a";
-      const grassDark = night ? "#28331f" : "#5f6e40";
-      const grassLight = night ? "#435238" : "#98a56c";
-      const groundStart = left;
-      pixel(groundStart, GROUND, WIDTH - groundStart, HEIGHT - GROUND, grass);
-      pixel(groundStart, GROUND + 5, WIDTH - groundStart, HEIGHT - GROUND - 5, grassDark);
+    const drawGround = (grassDark: string, grassLight: string) => {
+      const grass = period === "night" ? "#35432f" : period === "dusk" ? "#76844f" : "#7f8e5a";
+      pixel(left, GROUND, WIDTH - left, HEIGHT - GROUND, grass);
+      pixel(left, GROUND + 5, WIDTH - left, HEIGHT - GROUND - 5, grassDark);
       for (const tuft of tufts) pixel(tuft.x, GROUND - tuft.height, 1, tuft.height, Math.abs(tuft.x) % 3 ? grassDark : grassLight);
-      for (let x = groundStart + 2; x < WIDTH; x += 7) pixel(x, GROUND + 2 + (Math.abs(x) % 3), 1, 1, grassLight);
+      for (let x = left + 2; x < WIDTH; x += 7) pixel(x, GROUND + 2 + (Math.abs(x) % 3), 1, 1, grassLight);
+    };
 
-      for (const flower of flowers) {
-        const sinceHit = elapsed - flower.hitAt;
-        const wobble = sinceHit < 600 ? (Math.floor(sinceHit / 90) % 2 ? 1 : -1) : Math.round(Math.sin(elapsed / 1400 + flower.phase) * .6);
-        const top = GROUND - flower.stem;
-        pixel(flower.x, top, 1, flower.stem, grassDark);
-        const x = flower.x + wobble;
-        if (flower.shape === 0) {
-          // Five-petal cross with a yellow centre.
-          pixel(x - 1, top - 2, 3, 1, flower.color);
-          pixel(x, top - 3, 1, 3, flower.color);
-          pixel(x, top - 2, 1, 1, "#f3d36b");
-        } else if (flower.shape === 1) {
-          // Tulip cup.
-          pixel(x - 1, top - 3, 1, 2, flower.color);
-          pixel(x + 1, top - 3, 1, 2, flower.color);
-          pixel(x, top - 2, 1, 2, flower.color);
-        } else {
-          // Daisy ring.
-          pixel(x - 1, top - 3, 3, 3, flower.color);
-          pixel(x, top - 2, 1, 1, "#f3d36b");
-          pixel(flower.x + 1, top + 1, 1, 1, grassLight);
-        }
+    const drawFlower = (flower: Flower, grassDark: string, grassLight: string) => {
+      const sinceHit = elapsed - flower.hitAt;
+      const sway = Math.round(Math.sin(elapsed / 1400 + flower.phase) * .6);
+      const wobble = sinceHit < 600 ? (Math.floor(sinceHit / 90) % 2 ? 1 : -1) : sway;
+      const top = GROUND - flower.stem;
+      pixel(flower.x, top, 1, flower.stem, grassDark);
+      const x = flower.x + wobble;
+      if (flower.shape === 0) {
+        // Five-petal cross with a yellow centre.
+        pixel(x - 1, top - 2, 3, 1, flower.color);
+        pixel(x, top - 3, 1, 3, flower.color);
+        pixel(x, top - 2, 1, 1, "#f3d36b");
+      } else if (flower.shape === 1) {
+        // Tulip cup.
+        pixel(x - 1, top - 3, 1, 2, flower.color);
+        pixel(x + 1, top - 3, 1, 2, flower.color);
+        pixel(x, top - 2, 1, 2, flower.color);
+      } else {
+        // Daisy ring.
+        pixel(x - 1, top - 3, 3, 3, flower.color);
+        pixel(x, top - 2, 1, 1, "#f3d36b");
+        pixel(flower.x + 1, top + 1, 1, 1, grassLight);
       }
+    };
 
-      sprite(catSprite, cat.x, cat.y, cat.facing, CAT_COLORS);
-
+    const drawParticles = () => {
       particles = particles.filter((particle) => elapsed - particle.born < 2600);
       for (const particle of particles) {
         const age = (elapsed - particle.born) / 2600;
         context.globalAlpha = 1 - age;
-        if (particle.kind === "z") {
-          const zColors = { z: particle.color };
-          sprite(ZZZ, particle.x + Math.round(Math.sin(age * 6) * 1.5), particle.y - age * 14, 1, zColors);
-        } else {
-          pixel(Math.round(particle.x + age * 8), Math.min(GROUND - 1, Math.round(particle.y + age * 18)), 1, 1, particle.color);
-        }
+        if (particle.kind === "z") sprite(ZZZ, particle.x + Math.round(Math.sin(age * 6) * 1.5), particle.y - age * 14, 1, { z: particle.color });
+        else pixel(Math.round(particle.x + age * 8), Math.min(GROUND - 1, Math.round(particle.y + age * 18)), 1, 1, particle.color);
         context.globalAlpha = 1;
       }
+    };
 
-      if (evening) {
-        const lamp = context.createRadialGradient(123, 60, 1, 123, 60, 26);
-        lamp.addColorStop(0, "#ffe7a366");
-        lamp.addColorStop(1, "#ffe7a300");
-        context.fillStyle = lamp;
-        context.fillRect(94, 48, 58, 38);
-      }
+    const drawLampGlow = () => {
+      const lamp = context.createRadialGradient(123, 60, 1, 123, 60, 26);
+      lamp.addColorStop(0, "#ffe7a366");
+      lamp.addColorStop(1, "#ffe7a300");
+      context.fillStyle = lamp;
+      context.fillRect(94, 48, 58, 38);
+    };
 
-      // In the corner, fade the left edge so the scene melts into the page.
-      if (fade) {
-        context.globalCompositeOperation = "destination-in";
-        // Eased stops spread the fade across the empty grass so there is no visible edge.
-        const mask = context.createLinearGradient(0, 0, 96, 0);
-        mask.addColorStop(0, "#00000000");
-        mask.addColorStop(.25, "#00000014");
-        mask.addColorStop(.5, "#00000059");
-        mask.addColorStop(.75, "#000000b3");
-        mask.addColorStop(1, "#000000");
-        context.fillStyle = mask;
-        context.fillRect(0, 0, WIDTH, HEIGHT);
-        context.globalCompositeOperation = "source-over";
-      }
+    // In the corner, fade the left edge so the scene melts into the page.
+    const fadeLeftEdge = () => {
+      context.globalCompositeOperation = "destination-in";
+      // Eased stops spread the fade across the empty grass so there is no visible edge.
+      const mask = context.createLinearGradient(0, 0, 96, 0);
+      mask.addColorStop(0, "#00000000");
+      mask.addColorStop(.25, "#00000014");
+      mask.addColorStop(.5, "#00000059");
+      mask.addColorStop(.75, "#000000b3");
+      mask.addColorStop(1, "#000000");
+      context.fillStyle = mask;
+      context.fillRect(0, 0, WIDTH, HEIGHT);
+      context.globalCompositeOperation = "source-over";
+    };
+
+    const drawScene = (catSprite: Sprite) => {
+      const night = period === "night";
+      const evening = period === "dusk" || night;
+      const metal = night ? "#4b5160" : "#5c5f58";
+      const grassDark = night ? "#28331f" : "#5f6e40";
+      const grassLight = night ? "#435238" : "#98a56c";
+      context.setTransform(1, 0, 0, 1, -left, 0);
+      context.clearRect(left, 0, WIDTH - left, HEIGHT);
+      drawSky();
+      drawShelter(metal, night, evening);
+      drawBoard(metal);
+      drawGround(grassDark, grassLight);
+      for (const flower of flowers) drawFlower(flower, grassDark, grassLight);
+      sprite(catSprite, cat.x, cat.y, cat.facing, CAT_COLORS);
+      drawParticles();
+      if (evening) drawLampGlow();
+      if (fade) fadeLeftEdge();
     };
 
     // Fits the canvas to its box: the fixed corner scene keeps 180 px, the in-page scene spans the full width.
