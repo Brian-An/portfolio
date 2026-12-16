@@ -53,7 +53,7 @@ test('lab and writing say they are coming soon', async ({ page }) => {
 test('projects show two cards per row with summaries and points', async ({ page, isMobile }) => {
   await page.goto('/projects');
   const cards = page.locator('.project-card');
-  await expect(cards).toHaveCount(10);
+  await expect(cards).toHaveCount(11);
   const first = (await cards.nth(0).boundingBox())!;
   const second = (await cards.nth(1).boundingBox())!;
   if (isMobile) expect(second.y).toBeGreaterThan(first.y + first.height);

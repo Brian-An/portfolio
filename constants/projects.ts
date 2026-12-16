@@ -47,6 +47,23 @@ export const PROJECTS: Project[] = [
     ],
   },
   {
+    title: "Beacon",
+    link: "https://github.com/owenguoo/htn26",
+    year: "2026",
+    summary: "Turns responders' phones into tracked cameras for search and rescue. Built at Hack the North 2026.",
+    points: [
+      "Live 3D map from phone keyframes",
+      "Finds a person from one reference photo",
+      "RL-trained commander directs responders",
+    ],
+    media: [
+      { type: "video", src: "/projects/beacon-reconstruction.mp4", poster: "/projects/beacon-reconstruction.jpg", alt: "Beacon console showing a live 3D reconstruction of a room with a flagged person" },
+      { type: "video", src: "/projects/beacon-phone.mp4", poster: "/projects/beacon-phone.jpg", alt: "A responder's phone streaming its camera and receiving directions" },
+      { type: "video", src: "/projects/beacon-simulation.mp4", poster: "/projects/beacon-simulation.jpg", alt: "Simulated search comparing a greedy planner with the RL commander" },
+      { type: "image", src: "/projects/beacon-results.jpg", width: 1600, height: 900, alt: "Results of the RL commander against baseline policies across 1,024 incidents" },
+    ],
+  },
+  {
     title: "Bantr",
     link: "https://github.com/Brian-An/yc-elevenlabs-hackathon",
     year: "2026",
