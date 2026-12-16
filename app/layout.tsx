@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import "./globals.css";
 import Socials from "@/components/Socials";
+import BusStop from "@/components/BusStop";
 
 const geist = Geist({
   variable: "--font-geist",
@@ -114,6 +115,7 @@ export default function RootLayout({
           <footer className="site-footer site-shell">
             <Socials />
           </footer>
+          <BusStop />
         </div>
       </body>
     </html>

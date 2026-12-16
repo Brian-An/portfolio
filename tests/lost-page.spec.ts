@@ -11,7 +11,8 @@ const snapshot = (page: import('@playwright/test').Page) => page.locator('.wande
       ink++;
       hash = (hash * 31 + i + pixels[i + 3]) | 0;
       if (pixels[i] === 106 && pixels[i + 1] === 134 && pixels[i + 2] === 160) blue++;
-      if (pixels[i] === 182 && pixels[i + 1] === 179 && pixels[i + 2] === 167) trail++;
+      // Footprints are faint anti-aliased dots, so their colour reads back within a few levels of #b6b3a7.
+      if (Math.abs(pixels[i] - 182) <= 4 && Math.abs(pixels[i + 1] - 179) <= 4 && Math.abs(pixels[i + 2] - 167) <= 4) trail++;
     }
   }
   return { hash, ink, trail, blue };

@@ -15,6 +15,7 @@ function isContribution(day: unknown): day is Contribution {
 
 const monthFormat = new Intl.DateTimeFormat("en", { month: "short", timeZone: "UTC" });
 const dateFormat = new Intl.DateTimeFormat("en", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+const MIN_PITCH = 13;
 
 export default function GitHubContributions() {
   const [activity, setActivity] = useState<Contribution[] | "loading" | "error">("loading");
@@ -72,9 +73,15 @@ export default function GitHubContributions() {
   const weeks = Math.ceil(((days?.length ?? 0) + offset) / 7);
   const showWeekdays = width >= 540;
   const left = showWeekdays ? 28 : 0;
-  const pitch = days ? (width - left) / weeks : 12;
+  // Narrow screens show the most recent weeks at a readable size; the total still covers the whole year.
+  const shownWeeks = showWeekdays ? weeks : Math.min(weeks, Math.max(8, Math.floor(width / MIN_PITCH)));
+  const firstWeek = weeks - shownWeeks;
+  const shownDays = days?.filter((_, index) => Math.floor((index + offset) / 7) >= firstWeek) ?? [];
+  const hiddenDays = (days?.length ?? 0) - shownDays.length;
+  const pitch = days ? (width - left) / shownWeeks : 12;
   const height = 28 + 7 * pitch;
   const summary = `${total.toLocaleString("en")} ${total === 1 ? "contribution" : "contributions"} in the last year`;
+  const shownMonths = Math.round(shownWeeks / 4.35);
 
   return (
     <section ref={sectionRef} className="contributions-section" aria-labelledby="contributions-title">
@@ -87,11 +94,11 @@ export default function GitHubContributions() {
           <div className="contributions-calendar">
             <svg className="contributions-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`GitHub contributions: ${summary}`}>
               {showWeekdays && [1, 3, 5].map((day, index) => <text key={day} x="0" y={24 + day * pitch + pitch * .7}>{["Mon", "Wed", "Fri"][index]}</text>)}
-              {days.map((day, index) => {
+              {shownDays.map((day, index) => {
                 const date = new Date(day.date);
-                const x = left + Math.floor((index + offset) / 7) * pitch;
+                const x = left + (Math.floor((index + hiddenDays + offset) / 7) - firstWeek) * pitch;
                 const y = 24 + date.getUTCDay() * pitch;
-                const labelMonth = width >= 400 || date.getUTCMonth() % 2 === 1;
+                const labelMonth = shownWeeks < weeks || width >= 400 || date.getUTCMonth() % 2 === 1;
                 return (
                   <g key={day.date}>
                     {labelMonth && (date.getUTCDate() === 1 || (index === 0 && date.getUTCDate() <= 14 && (width < 400 || pitch >= 12))) && <text x={Math.min(x, width - 22)} y="11">{monthFormat.format(date)}</text>}
@@ -104,6 +111,7 @@ export default function GitHubContributions() {
             </svg>
           </div>
           <div className="contributions-summary">
+            {shownWeeks < weeks && <span className="contributions-range">Last {shownMonths} months</span>}
             <div className="contributions-legend" aria-label="Contribution intensity from less to more">
               <span>Less</span>
               {[0, 1, 2, 3, 4].map(level => <svg key={level} viewBox="0 0 10 10" aria-hidden="true"><rect className="contribution-day" data-level={level} width="10" height="10" rx="2" /></svg>)}
