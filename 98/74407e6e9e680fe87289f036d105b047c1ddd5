@@ -1,0 +1,19 @@
+constants/projects.ts
+  s_8521030dd82344::t_2f24dcf87467dc 70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9874407e6e9e680fe87289f036d105b047c1ddd5",
+  "prompts": {},
+  "sessions": {
+    "s_8521030dd82344": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3990a596-69a9-4ebc-8008-801987f81f38",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "brian-an <brian.an0906@hotmail.com>"
+    }
+  }
+}
