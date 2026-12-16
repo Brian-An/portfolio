@@ -67,7 +67,7 @@ export const PROJECTS: Project[] = [
     title: "Bantr",
     link: "https://github.com/Brian-An/yc-elevenlabs-hackathon",
     year: "2026",
-    summary: "An AI dating simulator for practicing real conversations. Built at the YC x ElevenLabs hackathon.",
+    summary: "An AI dating simulator for practicing real conversations. Won the YC Startups x ElevenLabs hackathon.",
     points: [
       "Live voice dates with ElevenLabs agents",
       "Claude reviews each date with examples",
